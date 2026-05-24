@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aktien-Kompass</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    .font-serif { font-family: 'Fraunces', Georgia, serif !important; }
+    .font-mono  { font-family: 'JetBrains Mono', ui-monospace, monospace !important; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    window.storage = {
+      get: async function(key) {
+        var val = localStorage.getItem(key);
+        return val ? { value: val } : null;
+      },
+      set: async function(key, value) {
+        localStorage.setItem(key, value);
+      }
+    };
+  </script>
+  <script type="text/babel">
+    const { useState, useEffect, useMemo } = React;
+
+    function Search({ size=24, className='' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>;
+    }
+    function Filter({ size=24, className='' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>;
+    }
+    function Star({ size=24, className='', fill='none' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>;
+    }
+    function StarOff({ size=24, className='' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/><line x1="2" y1="2" x2="22" y2="22"/></svg>;
+    }
+    function ChevronDown({ size=24, className='' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="6 9 12 15 18 9"/></svg>;
+    }
+    function ChevronUp({ size=24, className='' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="18 15 12 9 6 15"/></svg>;
+    }
+    function Edit3({ size=24, className='' }) {
+      return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>;
+    }
+
+    const STOCKS = [
+      { name:"Allianz SE", ticker:"ALV", wkn:"840400", country:"DE", sector:"Versicherung", divYield:4.8, divHistory:18, debt:"niedrig", valuation:"fair", forwardPE:10.5, pb:1.7, equityRatio:null, netDebt:null, payout:55, divGrowth:5.5, mcap:130, fcfYield:null, thesis:"Globaler Versicherungs- und Vermögensverwaltungskonzern (PIMCO) mit stabilen Cashflows.", risk:"Großschadensjahre, Zinsumfeld, Aktienmärkte." },
+      { name:"Münchener Rück", ticker:"MUV2", wkn:"843002", country:"DE", sector:"Versicherung", divYield:3.8, divHistory:50, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:13, pb:2.0, equityRatio:null, netDebt:null, payout:45, divGrowth:6, mcap:70, fcfYield:null, thesis:"Weltgrößter Rückversicherer, Dividende seit Jahrzehnten nie gekürzt.", risk:"Naturkatastrophen, Reserve-Anpassungen." },
+      { name:"Hannover Rück", ticker:"HNR1", wkn:"840221", country:"DE", sector:"Versicherung", divYield:4.0, divHistory:15, debt:"niedrig", valuation:"fair", forwardPE:12, pb:2.2, equityRatio:null, netDebt:null, payout:50, divGrowth:8, mcap:30, fcfYield:null, thesis:"Disziplinierter Rückversicherer mit hoher Eigenkapitalrendite.", risk:"Großschäden, Konzentrationsrisiken." },
+      { name:"Talanx", ticker:"TLX", wkn:"TLX100", country:"DE", sector:"Versicherung", divYield:4.8, divHistory:12, debt:"moderat", valuation:"günstig", forwardPE:9.5, pb:1.2, equityRatio:null, netDebt:null, payout:40, divGrowth:10, mcap:25, fcfYield:null, thesis:"Multimarken-Versicherer mit hoher EK-Rendite und Bewertungsabschlag.", risk:"Konzentration Industrieversicherung." },
+      { name:"Zurich Insurance", ticker:"ZURN", wkn:"579919", country:"CH", sector:"Versicherung", divYield:5.8, divHistory:20, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:13, pb:2.5, equityRatio:null, netDebt:null, payout:75, divGrowth:5, mcap:80, fcfYield:null, thesis:"Schweizer Versicherungsriese mit hoher Solvenzquote, Dividende nie gekürzt.", risk:"Frankenstärke, US-Exposure." },
+      { name:"Swiss Re", ticker:"SREN", wkn:"A1H81M", country:"CH", sector:"Versicherung", divYield:5.8, divHistory:15, debt:"moderat", valuation:"fair", forwardPE:11, pb:1.5, equityRatio:null, netDebt:null, payout:60, divGrowth:4, mcap:35, fcfYield:null, thesis:"Etablierter Rückversicherer mit attraktiver Ausschüttung.", risk:"Großschäden, Investmentportfolio." },
+      { name:"AXA", ticker:"CS", wkn:"855705", country:"FR", sector:"Versicherung", divYield:6.5, divHistory:15, debt:"moderat", valuation:"günstig", forwardPE:9, pb:1.3, equityRatio:null, netDebt:null, payout:60, divGrowth:7, mcap:80, fcfYield:null, thesis:"Französischer Versicherungskonzern mit hoher Ausschüttungsquote.", risk:"Zinsumfeld, P&C-Zyklus." },
+      { name:"Sampo", ticker:"SAMPO", wkn:"871819", country:"FI", sector:"Versicherung", divYield:4.5, divHistory:20, debt:"niedrig", valuation:"fair", forwardPE:13, pb:2.0, equityRatio:null, netDebt:null, payout:75, divGrowth:5, mcap:22, fcfYield:null, thesis:"Nordische Sachversicherung (If P&C), hohe Ausschüttungsquote.", risk:"Skandinavische Wettbewerbsdichte." },
+      { name:"Nestlé", ticker:"NESN", wkn:"A0Q4DC", country:"CH", sector:"Konsumgüter", divYield:3.5, divHistory:28, debt:"moderat", valuation:"fair", forwardPE:20, pb:6.5, equityRatio:28, netDebt:2.5, payout:75, divGrowth:3, mcap:200, fcfYield:5.0, thesis:"Weltmarktführer Nahrungsmittel mit defensivem Geschäftsmodell, Dividende nie gekürzt.", risk:"GLP-1, Rohstoffkosten, China." },
+      { name:"Henkel Vz", ticker:"HEN3", wkn:"604843", country:"DE", sector:"Konsumgüter", divYield:2.2, divHistory:30, debt:"moderat", valuation:"fair", forwardPE:16, pb:2.0, equityRatio:50, netDebt:1.0, payout:45, divGrowth:2, mcap:30, fcfYield:5.5, thesis:"Diversifizierter Konzern (Beauty, Wäsche, Klebstoffe) mit stabiler Historie.", risk:"Wettbewerb im Consumer-Bereich, Restrukturierung." },
+      { name:"Beiersdorf", ticker:"BEI", wkn:"520000", country:"DE", sector:"Konsumgüter", divYield:1.0, divHistory:30, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:28, pb:4.0, equityRatio:60, netDebt:-1.5, payout:35, divGrowth:5, mcap:30, fcfYield:3.5, thesis:"Kosmetik (NIVEA, Eucerin, La Prairie) mit Nettocash-Position.", risk:"Niedrige Rendite, hoher Bewertungsmultiplikator." },
+      { name:"L'Oréal", ticker:"OR", wkn:"853888", country:"FR", sector:"Konsumgüter", divYield:1.8, divHistory:25, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:35, pb:7.5, equityRatio:60, netDebt:0.3, payout:50, divGrowth:8, mcap:200, fcfYield:3.5, thesis:"Weltgrößter Kosmetikkonzern mit Preissetzungsmacht.", risk:"Hohe Bewertung, China-Schwäche." },
+      { name:"Unilever", ticker:"ULVR", wkn:"A0JNE2", country:"UK", sector:"Konsumgüter", divYield:3.5, divHistory:30, debt:"moderat", valuation:"fair", forwardPE:18, pb:6.5, equityRatio:25, netDebt:2.2, payout:70, divGrowth:2, mcap:110, fcfYield:5.5, thesis:"Globaler Konsumgüterkonzern mit starkem Schwellenländer-Exposure.", risk:"Margendruck, Restrukturierung (Eiscreme-Abspaltung)." },
+      { name:"Diageo", ticker:"DGE", wkn:"851247", country:"UK", sector:"Konsumgüter", divYield:3.5, divHistory:25, debt:"moderat", valuation:"günstig", forwardPE:17, pb:6.0, equityRatio:22, netDebt:3.0, payout:60, divGrowth:5, mcap:55, fcfYield:5.0, thesis:"Weltmarktführer Premium-Spirituosen — nach Korrektur attraktiv.", risk:"GLP-1-Einfluss, Konsumzurückhaltung." },
+      { name:"Pernod Ricard", ticker:"RI", wkn:"853373", country:"FR", sector:"Konsumgüter", divYield:4.0, divHistory:20, debt:"moderat", valuation:"günstig", forwardPE:15, pb:2.3, equityRatio:40, netDebt:3.2, payout:55, divGrowth:6, mcap:30, fcfYield:5.5, thesis:"Nr. 2 Spirituosenkonzern, bewertungsmäßig zurückgekommen.", risk:"China-Schwäche, USA-Konsum." },
+      { name:"LVMH", ticker:"MC", wkn:"853292", country:"FR", sector:"Luxus", divYield:1.8, divHistory:25, debt:"moderat", valuation:"Qualitätsprämie", forwardPE:23, pb:5.0, equityRatio:38, netDebt:1.5, payout:50, divGrowth:12, mcap:320, fcfYield:4.0, thesis:"Weltmarktführer Luxusgüter mit unerreichter Markenstärke.", risk:"Zyklischer Luxuskonsum, China." },
+      { name:"Carlsberg", ticker:"CARL-B", wkn:"861827", country:"DK", sector:"Konsumgüter", divYield:3.0, divHistory:12, debt:"moderat", valuation:"fair", forwardPE:14, pb:3.0, equityRatio:40, netDebt:1.5, payout:50, divGrowth:8, mcap:18, fcfYield:6.5, thesis:"Drittgrößte Brauerei der Welt mit starkem Asien-Geschäft.", risk:"Russland-Exposure (abgeschrieben), Konsumtrends." },
+      { name:"Roche GS", ticker:"ROG", wkn:"855167", country:"CH", sector:"Pharma", divYield:3.8, divHistory:36, debt:"moderat", valuation:"fair", forwardPE:14, pb:5.5, equityRatio:30, netDebt:1.3, payout:60, divGrowth:2, mcap:200, fcfYield:7.0, thesis:"Pharma-Riese mit starker Onkologie und Diagnostik.", risk:"Patentabläufe, Pipeline-Rückschläge." },
+      { name:"Novartis", ticker:"NOVN", wkn:"904278", country:"CH", sector:"Pharma", divYield:3.8, divHistory:25, debt:"moderat", valuation:"fair", forwardPE:13, pb:4.5, equityRatio:45, netDebt:1.2, payout:65, divGrowth:3, mcap:200, fcfYield:6.5, thesis:"Globaler Pharmakonzern, nach Sandoz-Abspaltung fokussiert.", risk:"Pipeline-Risiken, US-Preisregulierung." },
+      { name:"Sanofi", ticker:"SAN", wkn:"920657", country:"FR", sector:"Pharma", divYield:4.0, divHistory:25, debt:"moderat", valuation:"günstig", forwardPE:11, pb:1.5, equityRatio:55, netDebt:1.0, payout:60, divGrowth:2, mcap:110, fcfYield:7.5, thesis:"Französischer Pharmakonzern mit Dupixent als Wachstumstreiber.", risk:"Patentabläufe, F&E-Erfolge." },
+      { name:"AstraZeneca", ticker:"AZN", wkn:"886455", country:"UK", sector:"Pharma", divYield:2.3, divHistory:20, debt:"moderat", valuation:"Qualitätsprämie", forwardPE:17, pb:5.5, equityRatio:35, netDebt:1.8, payout:60, divGrowth:3, mcap:200, fcfYield:4.5, thesis:"Onkologie-Spezialist mit einer der stärksten Pipelines der Branche.", risk:"Hohe Bewertung, China-Exposure." },
+      { name:"GSK", ticker:"GSK", wkn:"940561", country:"UK", sector:"Pharma", divYield:4.0, divHistory:25, debt:"moderat", valuation:"günstig", forwardPE:10, pb:4.0, equityRatio:20, netDebt:1.8, payout:50, divGrowth:-2, mcap:70, fcfYield:8.0, thesis:"Fokus auf Impfstoffe (Shingrix) und neue Therapien.", risk:"Zantac-Klagen, Pipeline." },
+      { name:"Novo Nordisk", ticker:"NOVO-B", wkn:"A1XA8R", country:"DK", sector:"Pharma", divYield:1.8, divHistory:25, debt:"niedrig", valuation:"fair", forwardPE:22, pb:13.0, equityRatio:50, netDebt:-0.5, payout:50, divGrowth:18, mcap:380, fcfYield:4.0, thesis:"Weltmarktführer Diabetes/Adipositas (Ozempic, Wegovy), starkes Wachstum.", risk:"Konkurrenz Eli Lilly, CagriSema-Enttäuschung." },
+      { name:"Fresenius", ticker:"FRE", wkn:"578560", country:"DE", sector:"Healthcare", divYield:2.5, divHistory:26, debt:"moderat", valuation:"günstig", forwardPE:10, pb:1.0, equityRatio:40, netDebt:3.0, payout:30, divGrowth:-5, mcap:17, fcfYield:8.5, thesis:"Klinikbetreiber + Pharmazeutika, Restrukturierung läuft.", risk:"Restrukturierung noch nicht abgeschlossen." },
+      { name:"Takeda Pharmaceutical", ticker:"4502", wkn:"853849", country:"JP", sector:"Pharma", divYield:4.5, divHistory:30, debt:"moderat", valuation:"günstig", forwardPE:11, pb:1.1, equityRatio:45, netDebt:2.5, payout:75, divGrowth:2, mcap:40, fcfYield:8.0, thesis:"Größter japanischer Pharmakonzern nach Shire-Übernahme, Schuldenabbau läuft.", risk:"Patentabläufe, Pipeline-Risiken." },
+      { name:"Nippon Shinyaku", ticker:"4516", wkn:"877116", country:"JP", sector:"Pharma", divYield:2.5, divHistory:15, debt:"niedrig", valuation:"fair", forwardPE:12, pb:1.3, equityRatio:70, netDebt:-1.5, payout:35, divGrowth:8, mcap:3, fcfYield:6.5, thesis:"Spezial-Pharmakonzern mit Nettocash, Fokus seltene Erkrankungen.", risk:"Kleinere Marktkapitalisierung, Pipeline-Konzentration." },
+      { name:"Ono Pharmaceutical", ticker:"4528", wkn:"868511", country:"JP", sector:"Pharma", divYield:3.5, divHistory:15, debt:"niedrig", valuation:"günstig", forwardPE:14, pb:1.4, equityRatio:75, netDebt:-2.0, payout:45, divGrowth:5, mcap:12, fcfYield:7.5, thesis:"Onkologie-Spezialist (Opdivo-Royalties), starke Bilanz mit Nettocash.", risk:"Patentabläufe Opdivo (Royalty-Strom)." },
+      { name:"Iberdrola", ticker:"IBE", wkn:"A0M46B", country:"ES", sector:"Versorger", divYield:4.5, divHistory:15, debt:"moderat", valuation:"fair", forwardPE:16, pb:1.7, equityRatio:35, netDebt:3.5, payout:70, divGrowth:6, mcap:80, fcfYield:3.0, thesis:"Europäischer Marktführer erneuerbare Energien.", risk:"Regulierung, Zinsumfeld." },
+      { name:"Enel", ticker:"ENEL", wkn:"928624", country:"IT", sector:"Versorger", divYield:6.5, divHistory:20, debt:"hoch", valuation:"günstig", forwardPE:11, pb:1.6, equityRatio:20, netDebt:4.0, payout:75, divGrowth:3, mcap:70, fcfYield:7.0, thesis:"Italienischer Versorgungskonzern mit Entschuldungs-Programm.", risk:"Hohe Verschuldung, italienische Politik." },
+      { name:"E.ON", ticker:"EOAN", wkn:"ENAG99", country:"DE", sector:"Versorger", divYield:4.5, divHistory:10, debt:"moderat", valuation:"fair", forwardPE:13, pb:2.5, equityRatio:18, netDebt:4.0, payout:65, divGrowth:4, mcap:35, fcfYield:5.0, thesis:"Netzbetreiber mit regulierten Erträgen, Profiteur Energiewende.", risk:"Regulierungsentscheidungen, Capex-Belastung." },
+      { name:"TotalEnergies", ticker:"TTE", wkn:"850727", country:"FR", sector:"Energie", divYield:5.0, divHistory:30, debt:"niedrig", valuation:"fair", forwardPE:8, pb:1.5, equityRatio:45, netDebt:0.4, payout:45, divGrowth:6, mcap:140, fcfYield:12.0, thesis:"Integrierter Energiekonzern mit wachsendem LNG-Geschäft.", risk:"Ölpreis, Energiewende-Tempo." },
+      { name:"Shell", ticker:"SHEL", wkn:"A3C99G", country:"UK", sector:"Energie", divYield:4.0, divHistory:5, debt:"niedrig", valuation:"fair", forwardPE:9, pb:1.2, equityRatio:50, netDebt:0.5, payout:35, divGrowth:-3, mcap:200, fcfYield:10.0, thesis:"Weltgrößter LNG-Player mit konsequenter Aktionärsrückführung.", risk:"2020 Dividende gekürzt — Historie unterbrochen." },
+      { name:"Equinor", ticker:"EQNR", wkn:"675213", country:"NO", sector:"Energie", divYield:6.5, divHistory:5, debt:"niedrig", valuation:"fair", forwardPE:8, pb:1.7, equityRatio:45, netDebt:-0.2, payout:60, divGrowth:10, mcap:75, fcfYield:12.0, thesis:"Norwegischer Öl-/Gaskonzern mit starker Bilanz und Energiewende-Investments.", risk:"Ölpreis, COVID-Dividendenkürzung 2020." },
+      { name:"Enbridge", ticker:"ENB", wkn:"885427", country:"CA", sector:"Energie-Infra", divYield:6.0, divHistory:29, debt:"hoch", valuation:"fair", forwardPE:18, pb:1.9, equityRatio:28, netDebt:4.7, payout:70, divGrowth:5, mcap:85, fcfYield:6.0, thesis:"Größter Pipelinebetreiber Nordamerikas, 29+ Jahre steigende Dividende.", risk:"Regulierung, Zinsumfeld, Energiewende." },
+      { name:"Canadian Natural Resources", ticker:"CNQ", wkn:"899664", country:"CA", sector:"Energie", divYield:4.5, divHistory:23, debt:"niedrig", valuation:"günstig", forwardPE:11, pb:2.0, equityRatio:50, netDebt:0.8, payout:50, divGrowth:18, mcap:75, fcfYield:10.0, thesis:"Größter Öl-/Gasproduzent Kanadas, 23+ Jahre Dividendensteigerung.", risk:"Ölpreis, Oilsand-Kostenstruktur." },
+      { name:"TC Energy", ticker:"TRP", wkn:"858272", country:"CA", sector:"Energie-Infra", divYield:5.5, divHistory:22, debt:"hoch", valuation:"fair", forwardPE:14, pb:2.0, equityRatio:25, netDebt:5.0, payout:75, divGrowth:4, mcap:50, fcfYield:5.5, thesis:"Pipelinebetreiber mit kontinuierlicher Dividendensteigerung.", risk:"Hohe Verschuldung, Projektverzögerungen." },
+      { name:"Deutsche Telekom", ticker:"DTE", wkn:"555750", country:"DE", sector:"Telekom", divYield:3.5, divHistory:20, debt:"moderat", valuation:"fair", forwardPE:13, pb:2.5, equityRatio:30, netDebt:2.8, payout:60, divGrowth:6, mcap:130, fcfYield:6.5, thesis:"Profitiert vom US-Geschäft (T-Mobile US) bei stabilem Europa-Geschäft.", risk:"Regulierung in Europa, Zinslast." },
+      { name:"Deutsche Post DHL", ticker:"DHL", wkn:"555200", country:"DE", sector:"Logistik", divYield:5.0, divHistory:18, debt:"niedrig", valuation:"fair", forwardPE:10, pb:2.2, equityRatio:35, netDebt:1.5, payout:60, divGrowth:8, mcap:50, fcfYield:8.5, thesis:"Globaler Logistikführer mit hoher Cashflow-Generierung.", risk:"Konjunkturzyklus, Tarifrunden." },
+      { name:"BCE Inc.", ticker:"BCE", wkn:"856450", country:"CA", sector:"Telekom", divYield:8.5, divHistory:15, debt:"hoch", valuation:"günstig", forwardPE:13, pb:2.5, equityRatio:25, netDebt:3.5, payout:110, divGrowth:3, mcap:25, fcfYield:9.0, thesis:"Kanadas größter Telekommunikationsanbieter mit hoher Dividendenrendite.", risk:"Sehr hohe Ausschüttungsquote — Dividendennachhaltigkeit umstritten." },
+      { name:"NTT", ticker:"9432", wkn:"853386", country:"JP", sector:"Telekom", divYield:3.5, divHistory:13, debt:"moderat", valuation:"fair", forwardPE:11, pb:1.3, equityRatio:35, netDebt:1.8, payout:40, divGrowth:9, mcap:90, fcfYield:6.5, thesis:"Japans dominanter Telekomriese, kontinuierliche Dividendensteigerungen.", risk:"Regulierung in Japan, Wachstumsschwäche." },
+      { name:"KDDI", ticker:"9433", wkn:"884664", country:"JP", sector:"Telekom", divYield:3.2, divHistory:22, debt:"niedrig", valuation:"fair", forwardPE:12, pb:1.6, equityRatio:50, netDebt:0.5, payout:45, divGrowth:7, mcap:70, fcfYield:5.5, thesis:"Telekomanbieter mit Finanzdienstleistungen (au PAY) und stabilem Cashflow.", risk:"Sättigung im Mobilfunkmarkt." },
+      { name:"MTN Group", ticker:"MTN", wkn:"880354", country:"ZA", sector:"Telekom", divYield:5.0, divHistory:12, debt:"moderat", valuation:"günstig", forwardPE:8, pb:2.5, equityRatio:30, netDebt:1.5, payout:60, divGrowth:4, mcap:12, fcfYield:10.0, thesis:"Größter afrikanischer Mobilfunkanbieter mit MoMo-Mobile-Money-Geschäft.", risk:"Nigeria-Währungskrise, politische Risiken." },
+      { name:"Siemens", ticker:"SIE", wkn:"723610", country:"DE", sector:"Industrie", divYield:3.2, divHistory:25, debt:"niedrig", valuation:"fair", forwardPE:16, pb:2.5, equityRatio:38, netDebt:1.2, payout:50, divGrowth:6, mcap:170, fcfYield:5.5, thesis:"Industriekonzern mit starkem Software- und Healthineers-Anteil.", risk:"Konjunkturabhängigkeit." },
+      { name:"ABB", ticker:"ABBN", wkn:"919730", country:"CH", sector:"Industrie", divYield:2.5, divHistory:15, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:23, pb:6.0, equityRatio:35, netDebt:0.5, payout:55, divGrowth:3, mcap:80, fcfYield:4.5, thesis:"Elektrotechnik- und Automatisierungskonzern mit starker Robotik.", risk:"Zyklisch, Bewertung gestiegen." },
+      { name:"Schneider Electric", ticker:"SU", wkn:"860180", country:"FR", sector:"Industrie", divYield:2.0, divHistory:25, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:24, pb:4.0, equityRatio:45, netDebt:0.8, payout:50, divGrowth:9, mcap:130, fcfYield:3.5, thesis:"Profiteur Elektrifizierung, Rechenzentren, Energiemanagement.", risk:"Hohe Bewertung, Capex-Zyklus der Kunden." },
+      { name:"Air Liquide", ticker:"AI", wkn:"850133", country:"FR", sector:"Industrie", divYield:2.0, divHistory:40, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:24, pb:3.5, equityRatio:45, netDebt:1.3, payout:55, divGrowth:6, mcap:100, fcfYield:4.0, thesis:"Marktführer Industriegase mit Preissetzungsmacht, 40+ Jahre steigend.", risk:"Energiekosten, Capex-Intensität." },
+      { name:"Atlas Copco", ticker:"ATCO-A", wkn:"873072", country:"SE", sector:"Industrie", divYield:1.8, divHistory:30, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:23, pb:7.0, equityRatio:50, netDebt:0.3, payout:50, divGrowth:9, mcap:70, fcfYield:3.5, thesis:"Weltführer Industriekompressoren und Vakuumtechnik, sehr hohe Qualität.", risk:"Hohe Bewertung, Konjunkturabhängigkeit." },
+      { name:"Volvo AB", ticker:"VOLV-B", wkn:"872602", country:"SE", sector:"Industrie", divYield:4.5, divHistory:13, debt:"niedrig", valuation:"günstig", forwardPE:9, pb:3.0, equityRatio:30, netDebt:0.5, payout:50, divGrowth:12, mcap:50, fcfYield:8.0, thesis:"Weltgrößter LKW-Hersteller mit hoher Profitabilität und Sonderausschüttungen.", risk:"LKW-Konjunkturzyklus, BEV-Transition." },
+      { name:"Sandvik", ticker:"SAND", wkn:"851614", country:"SE", sector:"Industrie", divYield:2.5, divHistory:15, debt:"moderat", valuation:"fair", forwardPE:18, pb:3.2, equityRatio:45, netDebt:1.2, payout:50, divGrowth:5, mcap:25, fcfYield:5.0, thesis:"Werkzeug- und Bergbautechnik-Spezialist mit hoher Marktposition.", risk:"Konjunkturabhängigkeit, Rohstoffmärkte." },
+      { name:"Kone", ticker:"KNEBV", wkn:"884044", country:"FI", sector:"Industrie", divYield:3.5, divHistory:20, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:22, pb:7.5, equityRatio:40, netDebt:-0.5, payout:80, divGrowth:5, mcap:25, fcfYield:4.5, thesis:"Aufzugs- und Rolltreppen-Spezialist mit hohem Service-Anteil.", risk:"China-Immobilienmarkt." },
+      { name:"Bridgestone", ticker:"5108", wkn:"853272", country:"JP", sector:"Automobil-Zulieferer", divYield:4.0, divHistory:15, debt:"niedrig", valuation:"günstig", forwardPE:10, pb:1.1, equityRatio:55, netDebt:0.4, payout:40, divGrowth:5, mcap:30, fcfYield:8.5, thesis:"Weltgrößter Reifenhersteller mit globaler Präsenz.", risk:"Rohstoffkosten, Automotive-Zyklus." },
+      { name:"BNP Paribas", ticker:"BNP", wkn:"887771", country:"FR", sector:"Bank", divYield:6.5, divHistory:5, debt:"moderat", valuation:"günstig", forwardPE:7, pb:0.6, equityRatio:null, netDebt:null, payout:50, divGrowth:8, mcap:80, fcfYield:null, thesis:"Größte Bank der Eurozone mit hoher Ausschüttungsquote und Rückkäufen.", risk:"Zinsumfeld dreht, Regulierung." },
+      { name:"Santander", ticker:"SAN.MC", wkn:"858872", country:"ES", sector:"Bank", divYield:4.5, divHistory:15, debt:"moderat", valuation:"günstig", forwardPE:6, pb:0.7, equityRatio:null, netDebt:null, payout:50, divGrowth:12, mcap:70, fcfYield:null, thesis:"Iberoamerikanische Großbank mit starker EK-Rendite und attraktivem KBV.", risk:"Schwellenländer-Exposure." },
+      { name:"HSBC", ticker:"HSBA", wkn:"923893", country:"UK", sector:"Bank", divYield:6.5, divHistory:5, debt:"moderat", valuation:"günstig", forwardPE:7, pb:0.9, equityRatio:null, netDebt:null, payout:50, divGrowth:5, mcap:160, fcfYield:null, thesis:"Asien-fokussierte Großbank mit starker Kapitalausstattung.", risk:"China-Immobiliensektor, geopolitisch." },
+      { name:"Royal Bank of Canada", ticker:"RY", wkn:"852153", country:"CA", sector:"Bank", divYield:3.5, divHistory:30, debt:"moderat", valuation:"Qualitätsprämie", forwardPE:12, pb:1.8, equityRatio:null, netDebt:null, payout:50, divGrowth:7, mcap:150, fcfYield:null, thesis:"Größte kanadische Bank, eine der stabilsten Großbanken weltweit.", risk:"Kanadischer Immobilienmarkt." },
+      { name:"Toronto-Dominion Bank", ticker:"TD", wkn:"853292", country:"CA", sector:"Bank", divYield:5.0, divHistory:25, debt:"moderat", valuation:"günstig", forwardPE:11, pb:1.4, equityRatio:null, netDebt:null, payout:55, divGrowth:7, mcap:110, fcfYield:null, thesis:"Kanadische Großbank mit starkem US-Retail-Geschäft.", risk:"AML-Strafen in den USA, Wachstumsbeschränkung." },
+      { name:"Bank of Nova Scotia", ticker:"BNS", wkn:"850388", country:"CA", sector:"Bank", divYield:6.0, divHistory:25, debt:"moderat", valuation:"günstig", forwardPE:10, pb:1.2, equityRatio:null, netDebt:null, payout:65, divGrowth:5, mcap:60, fcfYield:null, thesis:"Kanadische Großbank mit Lateinamerika-Exposure (Mexiko, Peru, Chile).", risk:"Schwellenländer-Volatilität." },
+      { name:"Commonwealth Bank Aus.", ticker:"CBA", wkn:"856232", country:"AU", sector:"Bank", divYield:3.5, divHistory:25, debt:"moderat", valuation:"Qualitätsprämie", forwardPE:22, pb:3.2, equityRatio:null, netDebt:null, payout:75, divGrowth:4, mcap:130, fcfYield:null, thesis:"Australiens größte Bank, höchstbewertete Bank weltweit nach KGV.", risk:"Australischer Immobilienmarkt, hohe Bewertung." },
+      { name:"Westpac Banking", ticker:"WBC", wkn:"850318", country:"AU", sector:"Bank", divYield:5.5, divHistory:20, debt:"moderat", valuation:"fair", forwardPE:14, pb:1.5, equityRatio:null, netDebt:null, payout:75, divGrowth:2, mcap:60, fcfYield:null, thesis:"Eine der vier australischen Großbanken, solide Ausschüttungshistorie.", risk:"Immobilienmarkt, Konkurrenzdruck." },
+      { name:"Macquarie Group", ticker:"MQG", wkn:"A0YEAV", country:"AU", sector:"Bank", divYield:3.0, divHistory:18, debt:"moderat", valuation:"fair", forwardPE:18, pb:2.2, equityRatio:null, netDebt:null, payout:65, divGrowth:8, mcap:50, fcfYield:null, thesis:"Globale Investmentbank mit starkem Infrastruktur-Asset-Management.", risk:"Marktabhängigkeit, Volatilität der Erträge." },
+      { name:"Nordea Bank", ticker:"NDA-SE", wkn:"A0DJ2L", country:"FI", sector:"Bank", divYield:8.0, divHistory:10, debt:"moderat", valuation:"günstig", forwardPE:8, pb:1.1, equityRatio:null, netDebt:null, payout:75, divGrowth:10, mcap:40, fcfYield:null, thesis:"Größte nordische Bank mit sehr hoher Ausschüttungspolitik.", risk:"Zinsumfeld, Kreditausfälle Gewerbeimmobilien." },
+      { name:"DNB Bank", ticker:"DNB", wkn:"925744", country:"NO", sector:"Bank", divYield:6.0, divHistory:12, debt:"moderat", valuation:"fair", forwardPE:9, pb:1.3, equityRatio:null, netDebt:null, payout:60, divGrowth:10, mcap:30, fcfYield:null, thesis:"Norwegens größte Bank, profitiert von Öl-/Gasindustrie und hohen Zinsen.", risk:"Norwegischer Immobilienmarkt." },
+      { name:"Standard Bank Group", ticker:"SBK", wkn:"871012", country:"ZA", sector:"Bank", divYield:5.5, divHistory:15, debt:"moderat", valuation:"günstig", forwardPE:7, pb:1.2, equityRatio:null, netDebt:null, payout:55, divGrowth:8, mcap:18, fcfYield:null, thesis:"Größte Bank Afrikas mit Präsenz in 20 afrikanischen Ländern.", risk:"Schwellenländer-Volatilität, ZAR." },
+      { name:"Sanlam", ticker:"SLM", wkn:"884203", country:"ZA", sector:"Versicherung", divYield:5.5, divHistory:18, debt:"moderat", valuation:"fair", forwardPE:9, pb:1.8, equityRatio:null, netDebt:null, payout:65, divGrowth:6, mcap:8, fcfYield:null, thesis:"Südafrikanischer Versicherungskonzern mit panafrikanischer Expansion.", risk:"ZAR-Volatilität, südafrikanische Wirtschaft." },
+      { name:"Inditex (Zara)", ticker:"ITX", wkn:"A11873", country:"ES", sector:"Retail", divYield:3.0, divHistory:25, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:22, pb:7.0, equityRatio:60, netDebt:-2.0, payout:60, divGrowth:12, mcap:150, fcfYield:5.5, thesis:"Mode-Marktführer mit Nettocash-Position und Sonderdividenden-Politik.", risk:"Hohe Bewertung, modische Trends." },
+      { name:"Wesfarmers", ticker:"WES", wkn:"854724", country:"AU", sector:"Retail", divYield:3.0, divHistory:20, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:25, pb:6.5, equityRatio:35, netDebt:0.8, payout:75, divGrowth:6, mcap:50, fcfYield:4.5, thesis:"Diversifizierter Einzelhändler (Bunnings, Kmart) mit starker Marktposition.", risk:"Hohe Bewertung, australischer Konsum." },
+      { name:"SAP", ticker:"SAP", wkn:"716460", country:"DE", sector:"Software", divYield:1.2, divHistory:30, debt:"niedrig", valuation:"Qualitätsprämie", forwardPE:30, pb:7.0, equityRatio:55, netDebt:0.5, payout:35, divGrowth:6, mcap:230, fcfYield:3.0, thesis:"Europäischer Software-Champion mit erfolgreichem Cloud-Transition.", risk:"Hohe Bewertung, Wechselkurs USD." },
+      { name:"Investor AB", ticker:"INVE-B", wkn:"850064", country:"SE", sector:"Holding", divYield:2.5, divHistory:30, debt:"niedrig", valuation:"fair", forwardPE:14, pb:1.4, equityRatio:75, netDebt:-0.5, payout:50, divGrowth:8, mcap:60, fcfYield:5.0, thesis:"Wallenberg-Holding mit Beteiligungen an Atlas Copco, ABB, Ericsson, AstraZeneca.", risk:"Marktabhängigkeit der Beteiligungen." },
+      { name:"Naspers", ticker:"NPN", wkn:"906713", country:"ZA", sector:"Tech-Holding", divYield:0.5, divHistory:10, debt:"niedrig", valuation:"günstig", forwardPE:6, pb:1.0, equityRatio:70, netDebt:-1.0, payout:10, divGrowth:12, mcap:30, fcfYield:8.0, thesis:"Tech-Holding mit großer Tencent-Beteiligung (via Prosus), starker Bewertungsabschlag.", risk:"Abhängigkeit von Tencent-Kurs, China-Regulierung." },
+      { name:"Toyota Motor", ticker:"7203", wkn:"853510", country:"JP", sector:"Automobil", divYield:2.8, divHistory:25, debt:"moderat", valuation:"günstig", forwardPE:9, pb:1.2, equityRatio:38, netDebt:1.0, payout:30, divGrowth:10, mcap:250, fcfYield:6.5, thesis:"Weltmarktführer Automobil mit Hybrid-Vorsprung und Festkörperbatterie-Roadmap.", risk:"BEV-Transition, USA-Zölle, China-Wettbewerb." },
+      { name:"Honda Motor", ticker:"7267", wkn:"853226", country:"JP", sector:"Automobil", divYield:4.5, divHistory:15, debt:"moderat", valuation:"günstig", forwardPE:8, pb:0.7, equityRatio:42, netDebt:1.2, payout:30, divGrowth:8, mcap:50, fcfYield:10.0, thesis:"Japanischer Automobil- und Motorradkonzern mit attraktiver Bewertung.", risk:"BEV-Transition, China-Schwäche, Zölle." },
+      { name:"Sony Group", ticker:"6758", wkn:"853687", country:"JP", sector:"Konsum-Tech", divYield:0.7, divHistory:15, debt:"moderat", valuation:"fair", forwardPE:17, pb:2.2, equityRatio:25, netDebt:1.5, payout:25, divGrowth:8, mcap:110, fcfYield:5.0, thesis:"Unterhaltungs- und Halbleiter-Konzern (Gaming, Musik, Bildsensoren).", risk:"Konsumzyklus, Wettbewerb im Gaming." },
+      { name:"Mitsubishi Corp", ticker:"8058", wkn:"853342", country:"JP", sector:"Handel/Holding", divYield:3.5, divHistory:20, debt:"moderat", valuation:"günstig", forwardPE:11, pb:1.2, equityRatio:35, netDebt:1.5, payout:40, divGrowth:12, mcap:80, fcfYield:8.0, thesis:"Größtes Sogo Shosha (Generalhandelshaus), Berkshire Hathaway hält 9%+.", risk:"Rohstoffpreise, Yen." },
+      { name:"Mitsui & Co", ticker:"8031", wkn:"853348", country:"JP", sector:"Handel/Holding", divYield:3.5, divHistory:18, debt:"moderat", valuation:"günstig", forwardPE:10, pb:1.1, equityRatio:38, netDebt:1.3, payout:35, divGrowth:15, mcap:65, fcfYield:9.0, thesis:"Sogo Shosha mit starkem Rohstoff- und LNG-Geschäft, Buffett-Beteiligung.", risk:"Rohstoffzyklen, Yen." },
+      { name:"Itochu", ticker:"8001", wkn:"855011", country:"JP", sector:"Handel/Holding", divYield:3.0, divHistory:25, debt:"moderat", valuation:"fair", forwardPE:11, pb:1.5, equityRatio:35, netDebt:1.4, payout:30, divGrowth:14, mcap:70, fcfYield:7.5, thesis:"Diversifiziertes Sogo Shosha mit Schwerpunkt Konsumgüter, Buffett-Beteiligung.", risk:"Konjunkturabhängigkeit, Yen." },
+      { name:"Sumitomo Corp", ticker:"8053", wkn:"855081", country:"JP", sector:"Handel/Holding", divYield:4.0, divHistory:18, debt:"moderat", valuation:"günstig", forwardPE:9, pb:1.0, equityRatio:32, netDebt:1.6, payout:35, divGrowth:13, mcap:35, fcfYield:9.0, thesis:"Sogo Shosha mit Rohstoff-, Infrastruktur- und Medien-Geschäft.", risk:"Rohstoffpreise, Yen." },
+      { name:"Japan Tobacco", ticker:"2914", wkn:"891740", country:"JP", sector:"Tabak", divYield:4.5, divHistory:15, debt:"moderat", valuation:"fair", forwardPE:12, pb:1.7, equityRatio:45, netDebt:1.5, payout:75, divGrowth:3, mcap:50, fcfYield:8.0, thesis:"Japanischer Tabakkonzern mit globalem Markenportfolio (Camel, Winston).", risk:"Strukturell rückläufiger Markt, Reduced-Risk-Wettbewerb." },
+      { name:"BHP Group", ticker:"BHP", wkn:"A2N9FU", country:"AU", sector:"Rohstoffe", divYield:5.5, divHistory:20, debt:"niedrig", valuation:"fair", forwardPE:10, pb:2.8, equityRatio:55, netDebt:0.5, payout:65, divGrowth:4, mcap:130, fcfYield:9.0, thesis:"Weltgrößter Bergbaukonzern (Eisenerz, Kupfer, Kohle), aktionärsfreundliche Politik.", risk:"Rohstoffpreise, China-Nachfrage, Bergbau-Unfälle." },
+      { name:"Rio Tinto", ticker:"RIO", wkn:"852147", country:"AU", sector:"Rohstoffe", divYield:6.0, divHistory:18, debt:"niedrig", valuation:"günstig", forwardPE:9, pb:2.0, equityRatio:55, netDebt:0.3, payout:70, divGrowth:6, mcap:90, fcfYield:10.0, thesis:"Eisenerz-Riese mit wachsendem Kupfer- und Lithium-Geschäft.", risk:"Eisenerz-Preis, China." },
+      { name:"Anglo American", ticker:"AAL", wkn:"A143BR", country:"ZA", sector:"Rohstoffe", divYield:4.0, divHistory:5, debt:"moderat", valuation:"fair", forwardPE:11, pb:1.7, equityRatio:45, netDebt:1.2, payout:50, divGrowth:-5, mcap:35, fcfYield:7.0, thesis:"Globaler Bergbaukonzern (Kupfer, Eisenerz, Diamanten) mit Südafrika-Wurzeln.", risk:"Restrukturierung läuft (De Beers, Platin), Rohstoffpreise." },
+      { name:"Sasol", ticker:"SOL", wkn:"865803", country:"ZA", sector:"Chemie/Energie", divYield:4.5, divHistory:5, debt:"hoch", valuation:"günstig", forwardPE:5, pb:0.5, equityRatio:40, netDebt:2.5, payout:30, divGrowth:-8, mcap:5, fcfYield:12.0, thesis:"Südafrikanischer Chemie-/Energiekonzern (Kohleverflüssigung), sehr günstig bewertet.", risk:"Hohe Verschuldung, Kohleabhängigkeit, ZAR-Volatilität." },
+      { name:"Maersk", ticker:"MAERSK-B", wkn:"861929", country:"DK", sector:"Logistik", divYield:7.0, divHistory:10, debt:"niedrig", valuation:"günstig", forwardPE:6, pb:0.7, equityRatio:60, netDebt:-0.5, payout:40, divGrowth:15, mcap:25, fcfYield:12.0, thesis:"Weltgrößte Containerreederei, hochzyklisch aber bilanzstark.", risk:"Frachtraten-Volatilität, Überkapazitäten." },
+    ];
+
+    const SECTORS = [...new Set(STOCKS.map(s => s.sector))].sort();
+    const COUNTRIES = [...new Set(STOCKS.map(s => s.country))].sort();
+    const COUNTRY_NAMES = { DE:"Deutschland", CH:"Schweiz", FR:"Frankreich", UK:"Großbritannien", ES:"Spanien", IT:"Italien", NL:"Niederlande", JP:"Japan", AU:"Australien", CA:"Kanada", DK:"Dänemark", NO:"Norwegen", SE:"Schweden", FI:"Finnland", ZA:"Südafrika" };
+    const REGIONS = { "Europa":["DE","CH","FR","UK","ES","IT","NL"], "Skandinavien":["DK","NO","SE","FI"], "Asien-Pazifik":["JP","AU"], "Nordamerika":["CA"], "Afrika":["ZA"] };
+    const REGION_OF = {};
+    Object.entries(REGIONS).forEach(([reg, ctrs]) => ctrs.forEach(c => { REGION_OF[c] = reg; }));
+    const DEBT_LEVELS = { niedrig:1, moderat:2, hoch:3 };
+    const VALUATION_ORDER = { "günstig":1, "fair":2, "Qualitätsprämie":3 };
+    const STORAGE_KEY = 'aktien_kompass_v3';
+
+    async function loadData() {
+      try { const r = await window.storage.get(STORAGE_KEY); return r ? JSON.parse(r.value) : { watchlist:{}, notes:{} }; }
+      catch { return { watchlist:{}, notes:{} }; }
+    }
+    async function saveData(data) {
+      try { await window.storage.set(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+    }
+    function fmt(value, suffix='', digits=1) {
+      if (value === null || value === undefined) return '—';
+      return value.toFixed(digits) + suffix;
+    }
+    function fmtMcap(v) {
+      if (v === null || v === undefined) return '—';
+      if (v >= 100) return `${Math.round(v)} Mrd`;
+      return `${v.toFixed(1)} Mrd`;
+    }
+
+    function ValuationPill({ v }) {
+      const styles = { "günstig":"bg-emerald-50 text-emerald-800 border-emerald-300", "fair":"bg-amber-50 text-amber-800 border-amber-300", "Qualitätsprämie":"bg-stone-100 text-stone-700 border-stone-300" };
+      return <span className={`text-[10px] tracking-widest uppercase border px-2 py-0.5 ${styles[v]}`}>{v}</span>;
+    }
+    function DebtPill({ d }) {
+      const styles = { "niedrig":"bg-emerald-50 text-emerald-700 border border-emerald-200", "moderat":"bg-amber-50 text-amber-700 border border-amber-200", "hoch":"bg-rose-50 text-rose-700 border border-rose-200" };
+      return <span className={`text-[10px] tracking-widest uppercase px-2 py-0.5 ${styles[d]}`}>Schulden {d}</span>;
+    }
+    function Metric({ label, value, accent }) {
+      return (
+        <div>
+          <div className="text-[9px] text-stone-500 tracking-widest uppercase leading-tight">{label}</div>
+          <div className={`font-mono text-sm mt-0.5 ${accent || 'text-stone-800'}`}>{value}</div>
+        </div>
+      );
+    }
+
+    function StockCard({ stock, isWatched, note, onToggleWatch, onNoteChange }) {
+      const [expanded, setExpanded] = useState(false);
+      const [editingNote, setEditingNote] = useState(false);
+      const [draftNote, setDraftNote] = useState(note || '');
+      useEffect(() => { setDraftNote(note || ''); }, [note]);
+      const saveNote = () => { onNoteChange(draftNote); setEditingNote(false); };
+      return (
+        <div className="border border-stone-200 bg-white hover:border-stone-300 transition-colors shadow-sm">
+          <div className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <button onClick={() => setExpanded(!expanded)} className="flex-1 text-left">
+                <div className="flex items-baseline gap-2 flex-wrap mb-1">
+                  <span className="font-mono text-xs text-amber-700">{stock.ticker}</span>
+                  <span className="text-[10px] text-stone-400 font-mono">{stock.wkn}</span>
+                  <span className="text-[10px] text-stone-500 tracking-wider uppercase">{COUNTRY_NAMES[stock.country] || stock.country}</span>
+                </div>
+                <div className="font-serif text-lg text-stone-900 leading-tight">{stock.name}</div>
+                <div className="text-xs text-stone-500 mt-0.5">{stock.sector} · MCap {fmtMcap(stock.mcap)} €</div>
+              </button>
+              <button onClick={onToggleWatch} className={`p-2 transition-colors ${isWatched ? 'text-amber-500' : 'text-stone-300 hover:text-amber-500'}`} title={isWatched ? 'Aus Watchlist entfernen' : 'Zur Watchlist'}>
+                {isWatched ? <Star size={18} fill="currentColor" /> : <StarOff size={18} />}
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-3 mt-4 text-xs">
+              <Metric label="Div.-Rendite" value={fmt(stock.divYield, ' %')} accent="text-emerald-700 text-base font-mono" />
+              <Metric label="Historie" value={`${stock.divHistory} J.`} accent="text-stone-800 text-base font-mono" />
+              <div>
+                <div className="text-[10px] text-stone-500 tracking-widest uppercase">Bewertung</div>
+                <div className="mt-1"><ValuationPill v={stock.valuation} /></div>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2 flex-wrap"><DebtPill d={stock.debt} /></div>
+            {expanded && (
+              <div className="mt-4 pt-4 border-t border-stone-200 space-y-4">
+                <div>
+                  <div className="text-[10px] text-stone-500 tracking-widest uppercase mb-2">Kennzahlen</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-3 bg-stone-50 p-3 border border-stone-200">
+                    <Metric label="KGV forward" value={fmt(stock.forwardPE, 'x', 1)} />
+                    <Metric label="KBV" value={fmt(stock.pb, 'x', 1)} />
+                    <Metric label="EK-Quote" value={fmt(stock.equityRatio, ' %', 0)} />
+                    <Metric label="Net-Debt/EBITDA" value={fmt(stock.netDebt, 'x', 1)} />
+                    <Metric label="Ausschüttungsquote" value={fmt(stock.payout, ' %', 0)} />
+                    <Metric label="Div.-Wachstum 5J" value={fmt(stock.divGrowth, ' %', 1)} accent={stock.divGrowth >= 5 ? 'text-emerald-700 font-mono' : stock.divGrowth < 0 ? 'text-rose-700 font-mono' : 'text-stone-800 font-mono'} />
+                    <Metric label="MCap (Mrd €)" value={fmtMcap(stock.mcap)} />
+                    <Metric label="FCF-Rendite" value={fmt(stock.fcfYield, ' %', 1)} accent={stock.fcfYield >= 7 ? 'text-emerald-700 font-mono' : 'text-stone-800 font-mono'} />
+                  </div>
+                  <p className="text-[10px] text-stone-500 italic mt-1.5">Banken &amp; Versicherer: EK-Quote, Net-Debt/EBITDA und FCF-Rendite sektor-spezifisch nicht aussagekräftig (—)</p>
+                </div>
+                <div>
+                  <div className="text-[10px] text-stone-500 tracking-widest uppercase mb-1">These</div>
+                  <p className="text-sm text-stone-700 leading-relaxed">{stock.thesis}</p>
+                </div>
+                <div>
+                  <div className="text-[10px] text-stone-500 tracking-widest uppercase mb-1">Risiken</div>
+                  <p className="text-sm text-stone-600 leading-relaxed">{stock.risk}</p>
+                </div>
+                {isWatched && (
+                  <div className="pt-3 border-t border-stone-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-[10px] text-stone-500 tracking-widest uppercase">Eigene Notiz</div>
+                      {!editingNote && <button onClick={() => setEditingNote(true)} className="text-stone-400 hover:text-amber-600"><Edit3 size={13} /></button>}
+                    </div>
+                    {editingNote ? (
+                      <div className="space-y-2">
+                        <textarea value={draftNote} onChange={e => setDraftNote(e.target.value)} placeholder="z.B. Wunschkaufkurs, Beobachtungsanlass ..." rows={3} className="w-full bg-white border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-500" />
+                        <div className="flex gap-2">
+                          <button onClick={saveNote} className="text-xs bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5">Speichern</button>
+                          <button onClick={() => { setDraftNote(note || ''); setEditingNote(false); }} className="text-xs border border-stone-300 text-stone-600 px-3 py-1.5">Abbrechen</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-stone-700 italic whitespace-pre-wrap">{note ? note : <span className="text-stone-400 not-italic">Tippe auf den Stift, um eine Notiz hinzuzufügen.</span>}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            <button onClick={() => setExpanded(!expanded)} className="mt-3 text-[10px] text-stone-500 hover:text-amber-700 tracking-widest uppercase flex items-center gap-1 transition-colors">
+              {expanded ? <>Weniger <ChevronUp size={12} /></> : <>Details &amp; Kennzahlen <ChevronDown size={12} /></>}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function CollapsibleSection({ title, children, defaultOpen=false }) {
+      const [open, setOpen] = useState(defaultOpen);
+      return (
+        <div className="border-t border-stone-200 pt-3">
+          <button onClick={() => setOpen(!open)} className="w-full flex items-center justify-between text-[10px] text-stone-500 tracking-widest uppercase mb-2 hover:text-amber-700 transition-colors">
+            <span>{title}</span>
+            {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          </button>
+          {open && children}
+        </div>
+      );
+    }
+
+    function RangeRow({ label, value, min, max, step, suffix, onChange }) {
+      return (
+        <div className="mb-3">
+          <div className="flex items-center justify-between mb-1">
+            <label className="text-[10px] text-stone-500 tracking-widest uppercase">{label}</label>
+            <span className="text-xs font-mono text-amber-700">{value}{suffix}</span>
+          </div>
+          <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(parseFloat(e.target.value))} className="w-full accent-amber-600" />
+        </div>
+      );
+    }
+
+    function FilterBar({ filters, setFilters, totalCount, filteredCount, onReset }) {
+      const [open, setOpen] = useState(false);
+      const toggleArr = (key, val) => {
+        const arr = filters[key];
+        const next = arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val];
+        setFilters({ ...filters, [key]: next });
+      };
+      const chipBase = "text-xs px-2.5 py-1 border transition-colors";
+      const chipActive = "border-amber-500 bg-amber-50 text-amber-800";
+      const chipInactive = "border-stone-200 text-stone-600 hover:border-stone-400 bg-white";
+      return (
+        <div className="border border-stone-200 bg-white shadow-sm">
+          <div className="p-3 flex items-center gap-3">
+            <div className="flex-1 relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+              <input type="text" placeholder="Name, Ticker oder WKN ..." value={filters.search} onChange={e => setFilters({ ...filters, search: e.target.value })} className="w-full bg-white border border-stone-300 pl-9 pr-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-amber-500" />
+            </div>
+            <button onClick={() => setOpen(!open)} className={`p-2 border ${open ? 'border-amber-500 bg-amber-50 text-amber-700' : 'border-stone-300 text-stone-500 bg-white'}`}>
+              <Filter size={16} />
+            </button>
+          </div>
+          {open && (
+            <div className="border-t border-stone-200 p-4 space-y-1 bg-stone-50/50">
+              <CollapsibleSection title="Dividenden" defaultOpen={true}>
+                <RangeRow label="Mindest-Rendite" value={filters.minYield} min={0} max={9} step={0.5} suffix=" %" onChange={v => setFilters({ ...filters, minYield: v })} />
+                <RangeRow label="Min. Historie" value={filters.minHistory} min={0} max={40} step={5} suffix=" J." onChange={v => setFilters({ ...filters, minHistory: v })} />
+                <RangeRow label="Min. Div.-Wachstum 5J" value={filters.minDivGrowth} min={-5} max={15} step={1} suffix=" %" onChange={v => setFilters({ ...filters, minDivGrowth: v })} />
+                <RangeRow label="Max. Ausschüttungsquote" value={filters.maxPayout} min={20} max={120} step={5} suffix=" %" onChange={v => setFilters({ ...filters, maxPayout: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title="Bewertung">
+                <RangeRow label="Max. KGV (forward)" value={filters.maxPE} min={5} max={40} step={1} suffix="x" onChange={v => setFilters({ ...filters, maxPE: v })} />
+                <RangeRow label="Max. KBV" value={filters.maxPB} min={0.5} max={15} step={0.5} suffix="x" onChange={v => setFilters({ ...filters, maxPB: v })} />
+                <RangeRow label="Min. FCF-Rendite" value={filters.minFcf} min={0} max={12} step={0.5} suffix=" %" onChange={v => setFilters({ ...filters, minFcf: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title="Bilanzqualität">
+                <div className="mb-3">
+                  <label className="text-[10px] text-stone-500 tracking-widest uppercase block mb-2">Max. Verschuldung</label>
+                  <div className="flex gap-2">
+                    {['niedrig','moderat','hoch'].map(d => (
+                      <button key={d} onClick={() => setFilters({ ...filters, maxDebt: d })} className={`flex-1 text-xs py-2 border transition-colors ${filters.maxDebt === d ? chipActive : chipInactive}`}>{d}</button>
+                    ))}
+                  </div>
+                </div>
+                <RangeRow label="Max. Net-Debt/EBITDA" value={filters.maxNetDebt} min={-2} max={5} step={0.5} suffix="x" onChange={v => setFilters({ ...filters, maxNetDebt: v })} />
+                <RangeRow label="Min. EK-Quote" value={filters.minEquity} min={0} max={70} step={5} suffix=" %" onChange={v => setFilters({ ...filters, minEquity: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title="Unternehmensgröße">
+                <RangeRow label="Min. Marktkapitalisierung" value={filters.minMcap} min={0} max={300} step={10} suffix=" Mrd€" onChange={v => setFilters({ ...filters, minMcap: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title={`Sektoren${filters.sectors.length ? ` (${filters.sectors.length})` : ''}`}>
+                <div className="flex flex-wrap gap-1.5">
+                  {SECTORS.map(s => (
+                    <button key={s} onClick={() => toggleArr('sectors', s)} className={`${chipBase} ${filters.sectors.includes(s) ? chipActive : chipInactive}`}>{s}</button>
+                  ))}
+                </div>
+              </CollapsibleSection>
+              <CollapsibleSection title={`Regionen${filters.regions.length ? ` (${filters.regions.length})` : ''}`}>
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  {Object.keys(REGIONS).map(r => (
+                    <button key={r} onClick={() => toggleArr('regions', r)} className={`${chipBase} ${filters.regions.includes(r) ? chipActive : chipInactive}`}>{r}</button>
+                  ))}
+                </div>
+                <div className="text-[10px] text-stone-500 tracking-wider uppercase mb-1">Einzelne Länder</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {COUNTRIES.map(c => (
+                    <button key={c} onClick={() => toggleArr('countries', c)} className={`${chipBase} ${filters.countries.includes(c) ? chipActive : chipInactive}`}>{COUNTRY_NAMES[c] || c}</button>
+                  ))}
+                </div>
+              </CollapsibleSection>
+              <CollapsibleSection title="Sortierung" defaultOpen={true}>
+                <select value={filters.sort} onChange={e => setFilters({ ...filters, sort: e.target.value })} className="w-full bg-white border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:outline-none focus:border-amber-500">
+                  <option value="yield">Höchste Dividendenrendite</option>
+                  <option value="history">Längste Ausschüttungs-Historie</option>
+                  <option value="divGrowth">Stärkstes Div.-Wachstum 5J</option>
+                  <option value="valuation">Günstigste Bewertung zuerst</option>
+                  <option value="pe">Niedrigstes KGV</option>
+                  <option value="fcf">Höchste FCF-Rendite</option>
+                  <option value="mcap">Größte Marktkapitalisierung</option>
+                  <option value="name">Name (A–Z)</option>
+                </select>
+              </CollapsibleSection>
+              <div className="flex items-center justify-between pt-4 mt-2 border-t border-stone-200">
+                <span className="text-xs text-stone-500">{filteredCount} von {totalCount} Werten</span>
+                <button onClick={onReset} className="text-xs text-stone-500 hover:text-amber-700 tracking-wider uppercase">Zurücksetzen</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const DEFAULT_FILTERS = {
+      search:'', minYield:0, minHistory:0, minDivGrowth:-5, maxPayout:120,
+      maxPE:40, maxPB:15, minFcf:0, maxDebt:'hoch', maxNetDebt:5,
+      minEquity:0, minMcap:0, sectors:[], regions:[], countries:[], sort:'yield',
+    };
+
+    function App() {
+      const [tab, setTab] = useState('screener');
+      const [watchlist, setWatchlist] = useState({});
+      const [notes, setNotes] = useState({});
+      const [filters, setFilters] = useState(DEFAULT_FILTERS);
+      const [loaded, setLoaded] = useState(false);
+
+      useEffect(() => {
+        loadData().then(d => { setWatchlist(d.watchlist || {}); setNotes(d.notes || {}); setLoaded(true); });
+      }, []);
+      useEffect(() => { if (loaded) saveData({ watchlist, notes }); }, [watchlist, notes, loaded]);
+
+      const toggleWatch = (ticker) => {
+        setWatchlist(w => {
+          const next = { ...w };
+          if (next[ticker]) delete next[ticker]; else next[ticker] = new Date().toISOString().split('T')[0];
+          return next;
+        });
+      };
+      const updateNote = (ticker, note) => {
+        setNotes(n => { const next = { ...n }; if (note) next[ticker] = note; else delete next[ticker]; return next; });
+      };
+
+      const filteredStocks = useMemo(() => {
+        let list = STOCKS;
+        if (filters.search.trim()) { const q = filters.search.toLowerCase(); list = list.filter(s => s.name.toLowerCase().includes(q) || s.ticker.toLowerCase().includes(q) || s.wkn.toLowerCase().includes(q)); }
+        if (filters.minYield > 0)      list = list.filter(s => s.divYield >= filters.minYield);
+        if (filters.minHistory > 0)    list = list.filter(s => s.divHistory >= filters.minHistory);
+        if (filters.minDivGrowth > -5) list = list.filter(s => s.divGrowth >= filters.minDivGrowth);
+        if (filters.maxPayout < 120)   list = list.filter(s => s.payout <= filters.maxPayout);
+        if (filters.maxPE < 40)        list = list.filter(s => s.forwardPE <= filters.maxPE);
+        if (filters.maxPB < 15)        list = list.filter(s => s.pb <= filters.maxPB);
+        if (filters.minFcf > 0)        list = list.filter(s => s.fcfYield === null || s.fcfYield >= filters.minFcf);
+        if (filters.maxDebt)           list = list.filter(s => DEBT_LEVELS[s.debt] <= DEBT_LEVELS[filters.maxDebt]);
+        if (filters.maxNetDebt < 5)    list = list.filter(s => s.netDebt === null || s.netDebt <= filters.maxNetDebt);
+        if (filters.minEquity > 0)     list = list.filter(s => s.equityRatio === null || s.equityRatio >= filters.minEquity);
+        if (filters.minMcap > 0)       list = list.filter(s => s.mcap >= filters.minMcap);
+        if (filters.sectors.length)    list = list.filter(s => filters.sectors.includes(s.sector));
+        if (filters.regions.length)    list = list.filter(s => filters.regions.includes(REGION_OF[s.country]));
+        if (filters.countries.length)  list = list.filter(s => filters.countries.includes(s.country));
+        const sorted = [...list];
+        if      (filters.sort === 'yield')     sorted.sort((a, b) => b.divYield - a.divYield);
+        else if (filters.sort === 'history')   sorted.sort((a, b) => b.divHistory - a.divHistory);
+        else if (filters.sort === 'divGrowth') sorted.sort((a, b) => b.divGrowth - a.divGrowth);
+        else if (filters.sort === 'valuation') sorted.sort((a, b) => VALUATION_ORDER[a.valuation] - VALUATION_ORDER[b.valuation]);
+        else if (filters.sort === 'pe')        sorted.sort((a, b) => a.forwardPE - b.forwardPE);
+        else if (filters.sort === 'fcf')       sorted.sort((a, b) => (b.fcfYield ?? -1) - (a.fcfYield ?? -1));
+        else if (filters.sort === 'mcap')      sorted.sort((a, b) => b.mcap - a.mcap);
+        else if (filters.sort === 'name')      sorted.sort((a, b) => a.name.localeCompare(b.name));
+        return sorted;
+      }, [filters]);
+
+      const watchedStocks = useMemo(() => STOCKS.filter(s => watchlist[s.ticker]), [watchlist]);
+
+      return (
+        <div className="min-h-screen bg-white text-stone-900" style={{ fontFamily:'"Inter", system-ui, sans-serif', backgroundImage:'radial-gradient(ellipse at top, rgba(180,130,50,0.04), transparent 60%)' }}>
+          <div className="max-w-3xl mx-auto px-4 md:px-6 py-6">
+            <header className="border-b border-stone-200 pb-5 mb-6">
+              <h1 className="font-serif text-3xl text-stone-900 tracking-tight">Aktien-<span className="italic text-amber-700">Kompass</span></h1>
+              <p className="text-xs text-stone-500 mt-1 tracking-widest uppercase">Qualitäts-Dividenden · weltweit · kuratiert</p>
+            </header>
+            <div className="flex border-b border-stone-200 mb-6">
+              {[{ id:'screener', label:'Screener', count:STOCKS.length }, { id:'watchlist', label:'Watchlist', count:Object.keys(watchlist).length }].map(t => {
+                const active = tab === t.id;
+                return (
+                  <button key={t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-5 py-3 text-sm transition-colors border-b-2 -mb-px ${active ? 'border-amber-600 text-amber-800' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
+                    {t.label}<span className="text-[10px] font-mono opacity-70">({t.count})</span>
+                  </button>
+                );
+              })}
+            </div>
+            {!loaded ? (
+              <div className="text-center py-12 text-stone-400 text-sm">Lädt ...</div>
+            ) : tab === 'screener' ? (
+              <div className="space-y-4">
+                <FilterBar filters={filters} setFilters={setFilters} totalCount={STOCKS.length} filteredCount={filteredStocks.length} onReset={() => setFilters(DEFAULT_FILTERS)} />
+                <p className="text-xs text-stone-500 px-1">{filteredStocks.length} Treffer</p>
+                {filteredStocks.length === 0 ? (
+                  <div className="text-center py-12 text-stone-400"><p className="font-serif italic">Keine Treffer mit diesen Filtern.</p></div>
+                ) : (
+                  <div className="space-y-3">
+                    {filteredStocks.map(s => (
+                      <StockCard key={s.ticker} stock={s} isWatched={!!watchlist[s.ticker]} note={notes[s.ticker]} onToggleWatch={() => toggleWatch(s.ticker)} onNoteChange={note => updateNote(s.ticker, note)} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {watchedStocks.length === 0 ? (
+                  <div className="text-center py-16 text-stone-400">
+                    <Star size={28} className="mx-auto mb-3 opacity-40" />
+                    <p className="font-serif italic">Noch keine Werte beobachtet.</p>
+                    <p className="text-xs mt-2 tracking-wider uppercase">Tippe den Stern auf einer Karte im Screener</p>
+                  </div>
+                ) : (
+                  watchedStocks.map(s => (
+                    <StockCard key={s.ticker} stock={s} isWatched={true} note={notes[s.ticker]} onToggleWatch={() => toggleWatch(s.ticker)} onNoteChange={note => updateNote(s.ticker, note)} />
+                  ))
+                )}
+              </div>
+            )}
+            <footer className="mt-12 pt-5 border-t border-stone-200 text-[10px] text-stone-500 tracking-wider uppercase text-center leading-relaxed">
+              Kuratierte Schätzwerte · tägliche Aktualisierung 08:00 Uhr · keine Live-Kurse · keine Anlageberatung<br/>
+              Für tagesaktuelle Kennzahlen Broker prüfen · für tiefere Analyse Claude im Chat fragen
+            </footer>
+          </div>
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
