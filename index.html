@@ -141,8 +141,36 @@
 
     const SECTORS = [...new Set(STOCKS.map(s => s.sector))].sort();
     const COUNTRIES = [...new Set(STOCKS.map(s => s.country))].sort();
-    const COUNTRY_NAMES = { DE:"Deutschland", CH:"Schweiz", FR:"Frankreich", UK:"Großbritannien", ES:"Spanien", IT:"Italien", NL:"Niederlande", JP:"Japan", AU:"Australien", CA:"Kanada", DK:"Dänemark", NO:"Norwegen", SE:"Schweden", FI:"Finnland", ZA:"Südafrika" };
-    const REGIONS = { "Europa":["DE","CH","FR","UK","ES","IT","NL"], "Skandinavien":["DK","NO","SE","FI"], "Asien-Pazifik":["JP","AU"], "Nordamerika":["CA"], "Afrika":["ZA"] };
+    const COUNTRY_NAMES = { DE:"Deutschland", CH:"Schweiz", FR:"Frankreich", UK:"Großbritannien", ES:"Spanien", IT:"Italien", NL:"Niederlande", JP:"Japan", AU:"Australien", CA:"Kanada", DK:"Dänemark", NO:"Norwegen", SE:"Schweden", FI:"Finnland", ZA:"Südafrika", US:"USA", TW:"Taiwan", AR:"Argentinien", SG:"Singapur", BE:"Belgien", KR:"Südkorea", CN:"China" };
+    const REGIONS = { "Europa":["DE","CH","FR","UK","ES","IT","NL","BE"], "Skandinavien":["DK","NO","SE","FI"], "Asien-Pazifik":["JP","AU","TW","SG","KR","CN"], "Nordamerika":["CA","US"], "Lateinamerika":["AR"], "Afrika":["ZA"] };
+
+    const GROWTH_STOCKS = [
+      { name:"Nvidia", ticker:"NVDA", wkn:"918422", country:"US", theme:"KI / Halbleiter", revGrowth:60, forwardPE:38, pb:28, margin:56, mcap:3200, valuation:"Qualitätsprämie", thesis:"Dominiert KI-Beschleuniger (GPUs, CUDA-Ökosystem) — zentrale Infrastruktur der KI-Revolution.", risk:"Sehr hohe Bewertung, Exportbeschränkungen China, zyklische Halbleiternachfrage." },
+      { name:"ASML Holding", ticker:"ASML", wkn:"A1J4U4", country:"NL", theme:"KI / Halbleiter", revGrowth:18, forwardPE:32, pb:14, margin:33, mcap:320, valuation:"Qualitätsprämie", thesis:"Quasi-Monopolist für EUV-Lithografiesysteme — unverzichtbar für moderne Chipfertigung.", risk:"Geopolitik (China-Exportkontrollen), Investitionszyklen der Kunden." },
+      { name:"Taiwan Semiconductor", ticker:"TSM", wkn:"909800", country:"TW", theme:"KI / Halbleiter", revGrowth:25, forwardPE:22, pb:7, margin:45, mcap:750, valuation:"fair", thesis:"Weltgrößter Halbleiter-Auftragsfertiger, Schlüsselrolle in der globalen Chip-Lieferkette.", risk:"Geopolitische Taiwan-Spannungen, hohe Investitionsintensität." },
+      { name:"Palantir Technologies", ticker:"PLTR", wkn:"A2QA4J", country:"US", theme:"KI / Software", revGrowth:30, forwardPE:55, pb:18, margin:20, mcap:90, valuation:"ambitioniert", thesis:"KI-Datenanalyseplattform für Behörden und Großunternehmen mit wachsendem kommerziellen Geschäft.", risk:"Hohe Bewertung, Kundenkonzentration, zunehmender Wettbewerb." },
+      { name:"ServiceNow", ticker:"NOW", wkn:"A1J8FP", country:"US", theme:"Cloud / Software", revGrowth:22, forwardPE:48, pb:16, margin:28, mcap:200, valuation:"Qualitätsprämie", thesis:"Plattform für digitale Workflow-Automatisierung, zunehmend KI-gestützt (Now Assist).", risk:"Hohe Bewertung, intensiver Wettbewerb im Enterprise-Software-Markt." },
+      { name:"Shopify", ticker:"SHOP", wkn:"A14TJP", country:"CA", theme:"E-Commerce / Internet", revGrowth:26, forwardPE:60, pb:14, margin:13, mcap:130, valuation:"ambitioniert", thesis:"Infrastruktur-Anbieter für E-Commerce — ermöglicht Millionen Händlern den Online-Verkauf.", risk:"Margendruck, Konkurrenz durch Amazon und lokale Plattformen." },
+      { name:"MercadoLibre", ticker:"MELI", wkn:"A0MYNP", country:"AR", theme:"E-Commerce / Fintech", revGrowth:35, forwardPE:40, pb:18, margin:14, mcap:90, valuation:"Qualitätsprämie", thesis:"Führende E-Commerce- und Fintech-Plattform Lateinamerikas mit strukturellem Wachstum.", risk:"Währungsrisiken, politische Instabilität in Lateinamerika." },
+      { name:"Sea Limited", ticker:"SE", wkn:"A2PGGM", country:"SG", theme:"E-Commerce / Internet", revGrowth:28, forwardPE:45, pb:6, margin:8, mcap:70, valuation:"fair", thesis:"Digitale Plattform (Shopee, Garena, SeaMoney) mit starker Position in Südostasien.", risk:"Wettbewerbsintensität, Profitabilität noch im Aufbau." },
+      { name:"Adyen", ticker:"ADYEN", wkn:"A2JNF4", country:"NL", theme:"Fintech / Zahlungsverkehr", revGrowth:24, forwardPE:38, pb:11, margin:45, mcap:45, valuation:"Qualitätsprämie", thesis:"Einheitliche Zahlungsplattform für globale Unternehmen mit technologischem Vorsprung.", risk:"Wettbewerb durch Stripe & Co., Margendruck im Zahlungsverkehr." },
+      { name:"argenx", ticker:"ARGX", wkn:"A2JQUV", country:"BE", theme:"Biotech / Healthtech", revGrowth:65, forwardPE:48, pb:9, margin:18, mcap:35, valuation:"ambitioniert", thesis:"Biotech-Innovator mit FcRn-Technologieplattform für Autoimmunerkrankungen (Vyvgart).", risk:"Pipeline-Rückschläge, hohe Bewertung bei noch begrenztem Produktportfolio." },
+      { name:"Lonza Group", ticker:"LONN", wkn:"A1W9G8", country:"CH", theme:"Biotech / Healthtech", revGrowth:14, forwardPE:34, pb:5, margin:24, mcap:45, valuation:"Qualitätsprämie", thesis:"Weltweit führender Auftragsfertiger (CDMO) für Biopharmazeutika und Zelltherapien.", risk:"Kapazitätsauslastung, Abhängigkeit von Großkunden." },
+      { name:"Vestas Wind Systems", ticker:"VWS", wkn:"A0NBLZ", country:"DK", theme:"Cleantech / Energiewende", revGrowth:16, forwardPE:28, pb:4, margin:6, mcap:28, valuation:"fair", thesis:"Weltmarktführer Windkraftanlagen, zentraler Profiteur der globalen Energiewende.", risk:"Margendruck im Anlagenbau, Lieferkettenprobleme, Zinsumfeld." },
+      { name:"CrowdStrike Holdings", ticker:"CRWD", wkn:"A2N6M5", country:"US", theme:"Cybersicherheit", revGrowth:30, forwardPE:70, pb:22, margin:19, mcap:85, valuation:"ambitioniert", thesis:"Cloud-native Cybersicherheitsplattform (Falcon) mit KI-gestützter Bedrohungserkennung.", risk:"Hohe Bewertung, Reputationsrisiko nach IT-Ausfall 2024, scharfer Wettbewerb." },
+      { name:"Snowflake", ticker:"SNOW", wkn:"A2QGZY", country:"US", theme:"Cloud / Software", revGrowth:28, forwardPE:95, pb:12, margin:7, mcap:55, valuation:"ambitioniert", thesis:"Cloud-Datenplattform, die Unternehmen die Verarbeitung großer Datenmengen für KI ermöglicht.", risk:"Noch nicht nachhaltig profitabel, hohe Bewertung, Konkurrenz durch Hyperscaler." },
+      { name:"Coupang", ticker:"CPNG", wkn:"A2QF96", country:"KR", theme:"E-Commerce / Internet", revGrowth:22, forwardPE:35, pb:7, margin:4, mcap:45, valuation:"fair", thesis:"E-Commerce- und Logistikinnovator Südkoreas mit eigenem Same-Day-Liefernetzwerk.", risk:"Margendruck, Expansionsrisiken, intensiver Wettbewerb." },
+      { name:"Infineon Technologies", ticker:"IFX", wkn:"623100", country:"DE", theme:"KI / Halbleiter", revGrowth:12, forwardPE:20, pb:2.2, margin:17, mcap:40, valuation:"günstig", thesis:"Europas Halbleiter-Champion mit Fokus auf Leistungselektronik für E-Mobilität und Industrie 4.0.", risk:"Zyklische Halbleiternachfrage, Abhängigkeit von der Automobilkonjunktur." },
+      { name:"BYD Company", ticker:"1211", wkn:"A0M4W9", country:"CN", theme:"Elektromobilität", revGrowth:30, forwardPE:22, pb:5, margin:9, mcap:110, valuation:"fair", thesis:"Vertikal integrierter Elektrofahrzeug- und Batteriehersteller mit globaler Expansion.", risk:"US/EU-Handelsbarrieren, Preiskampf in China, geopolitische Risiken." },
+      { name:"Constellation Software", ticker:"CSU", wkn:"A0YJJF", country:"CA", theme:"Cloud / Software", revGrowth:20, forwardPE:42, pb:14, margin:14, mcap:75, valuation:"Qualitätsprämie", thesis:"Beteiligungsholding, die Nischen-Softwareunternehmen erwirbt und langfristig wachsen lässt.", risk:"Hohe Bewertung, Integrationsrisiken der M&A-getriebenen Strategie." },
+      { name:"Hexagon AB", ticker:"HEXA-B", wkn:"A0F432", country:"SE", theme:"Industrie-Digitalisierung", revGrowth:8, forwardPE:24, pb:4, margin:22, mcap:28, valuation:"fair", thesis:"Sensorik- und Softwarelösungen für die digitale Transformation von Industrie und Bauwesen.", risk:"Konjunkturabhängigkeit, zunehmender Wettbewerb durch Tech-Konzerne." },
+      { name:"Dassault Systèmes", ticker:"DSY", wkn:"923611", country:"FR", theme:"Industrie-Digitalisierung", revGrowth:9, forwardPE:32, pb:6, margin:27, mcap:55, valuation:"Qualitätsprämie", thesis:"Marktführer für 3D-Design- und Simulationssoftware (Digital Twins) in Industrie und Life Sciences.", risk:"Hohe Bewertung, Konjunkturzyklen der Industriekunden." },
+      { name:"Recruit Holdings", ticker:"6098", wkn:"A1J3FB", country:"JP", theme:"E-Commerce / Internet", revGrowth:10, forwardPE:28, pb:4, margin:12, mcap:80, valuation:"fair", thesis:"Internetplattform-Konzern (Indeed, Glassdoor) mit dominanter Position im globalen HR-Tech-Markt.", risk:"Konjunkturabhängigkeit des Arbeitsmarkts, Wettbewerb durch KI-Jobplattformen." },
+      { name:"WuXi Biologics", ticker:"2269", wkn:"A2DT4D", country:"CN", theme:"Biotech / Healthtech", revGrowth:15, forwardPE:25, pb:4, margin:35, mcap:25, valuation:"günstig", thesis:"Führender Biotech-Auftragsentwickler (CRDMO) mit globalem Kundenstamm in der Wirkstoffentwicklung.", risk:"Geopolitische Spannungen USA-China (Biosecure Act), Bewertungsschwankungen." },
+    ];
+    const THEMES = [...new Set(GROWTH_STOCKS.map(s => s.theme))].sort();
+    const GROWTH_COUNTRIES = [...new Set(GROWTH_STOCKS.map(s => s.country))].sort();
+    const GROWTH_VALUATION_ORDER = { "günstig":1, "fair":2, "Qualitätsprämie":3, "ambitioniert":4 };
     const REGION_OF = {};
     Object.entries(REGIONS).forEach(([reg, ctrs]) => ctrs.forEach(c => { REGION_OF[c] = reg; }));
     const DEBT_LEVELS = { niedrig:1, moderat:2, hoch:3 };
@@ -150,8 +178,8 @@
     const STORAGE_KEY = 'aktien_kompass_v3';
 
     async function loadData() {
-      try { const r = await window.storage.get(STORAGE_KEY); return r ? JSON.parse(r.value) : { watchlist:{}, notes:{} }; }
-      catch { return { watchlist:{}, notes:{} }; }
+      try { const r = await window.storage.get(STORAGE_KEY); return r ? JSON.parse(r.value) : { watchlist:{}, notes:{}, growthWatchlist:{}, growthNotes:{} }; }
+      catch { return { watchlist:{}, notes:{}, growthWatchlist:{}, growthNotes:{} }; }
     }
     async function saveData(data) {
       try { await window.storage.set(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
@@ -167,8 +195,11 @@
     }
 
     function ValuationPill({ v }) {
-      const styles = { "günstig":"bg-emerald-50 text-emerald-800 border-emerald-300", "fair":"bg-amber-50 text-amber-800 border-amber-300", "Qualitätsprämie":"bg-stone-100 text-stone-700 border-stone-300" };
+      const styles = { "günstig":"bg-emerald-50 text-emerald-800 border-emerald-300", "fair":"bg-amber-50 text-amber-800 border-amber-300", "Qualitätsprämie":"bg-stone-100 text-stone-700 border-stone-300", "ambitioniert":"bg-rose-50 text-rose-700 border-rose-300" };
       return <span className={`text-[10px] tracking-widest uppercase border px-2 py-0.5 ${styles[v]}`}>{v}</span>;
+    }
+    function ThemePill({ t }) {
+      return <span className="text-[10px] tracking-widest uppercase border px-2 py-0.5 bg-sky-50 text-sky-700 border-sky-300">{t}</span>;
     }
     function DebtPill({ d }) {
       const styles = { "niedrig":"bg-emerald-50 text-emerald-700 border border-emerald-200", "moderat":"bg-amber-50 text-amber-700 border border-amber-200", "hoch":"bg-rose-50 text-rose-700 border border-rose-200" };
@@ -261,6 +292,87 @@
               </div>
             )}
             <button onClick={() => setExpanded(!expanded)} className="mt-3 text-[10px] text-stone-500 hover:text-amber-700 tracking-widest uppercase flex items-center gap-1 transition-colors">
+              {expanded ? <>Weniger <ChevronUp size={12} /></> : <>Details &amp; Kennzahlen <ChevronDown size={12} /></>}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    function GrowthStockCard({ stock, isWatched, note, onToggleWatch, onNoteChange }) {
+      const [expanded, setExpanded] = useState(false);
+      const [editingNote, setEditingNote] = useState(false);
+      const [draftNote, setDraftNote] = useState(note || '');
+      useEffect(() => { setDraftNote(note || ''); }, [note]);
+      const saveNote = () => { onNoteChange(draftNote); setEditingNote(false); };
+      return (
+        <div className="border border-stone-200 bg-white hover:border-sky-300 transition-colors shadow-sm">
+          <div className="p-4">
+            <div className="flex items-start justify-between gap-3">
+              <button onClick={() => setExpanded(!expanded)} className="flex-1 text-left">
+                <div className="flex items-baseline gap-2 flex-wrap mb-1">
+                  <span className="font-mono text-xs text-sky-700">{stock.ticker}</span>
+                  <span className="text-[10px] text-stone-400 font-mono">{stock.wkn}</span>
+                  <span className="text-[10px] text-stone-500 tracking-wider uppercase">{COUNTRY_NAMES[stock.country] || stock.country}</span>
+                </div>
+                <div className="font-serif text-lg text-stone-900 leading-tight">{stock.name}</div>
+                <div className="text-xs text-stone-500 mt-0.5">{stock.theme} · MCap {fmtMcap(stock.mcap)} €</div>
+              </button>
+              <button onClick={onToggleWatch} className={`p-2 transition-colors ${isWatched ? 'text-amber-500' : 'text-stone-300 hover:text-amber-500'}`} title={isWatched ? 'Aus Watchlist entfernen' : 'Zur Watchlist'}>
+                {isWatched ? <Star size={18} fill="currentColor" /> : <StarOff size={18} />}
+              </button>
+            </div>
+            <div className="grid grid-cols-3 gap-3 mt-4 text-xs">
+              <Metric label="Umsatzwachstum" value={fmt(stock.revGrowth, ' %', 0)} accent="text-sky-700 text-base font-mono" />
+              <Metric label="KGV forward" value={fmt(stock.forwardPE, 'x', 0)} accent="text-stone-800 text-base font-mono" />
+              <div>
+                <div className="text-[10px] text-stone-500 tracking-widest uppercase">Bewertung</div>
+                <div className="mt-1"><ValuationPill v={stock.valuation} /></div>
+              </div>
+            </div>
+            <div className="mt-3 flex gap-2 flex-wrap"><ThemePill t={stock.theme} /></div>
+            {expanded && (
+              <div className="mt-4 pt-4 border-t border-stone-200 space-y-4">
+                <div>
+                  <div className="text-[10px] text-stone-500 tracking-widest uppercase mb-2">Kennzahlen</div>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-3 gap-y-3 bg-stone-50 p-3 border border-stone-200">
+                    <Metric label="Umsatzwachstum" value={fmt(stock.revGrowth, ' %', 0)} accent="text-sky-700 font-mono" />
+                    <Metric label="KGV forward" value={fmt(stock.forwardPE, 'x', 1)} />
+                    <Metric label="KBV" value={fmt(stock.pb, 'x', 1)} />
+                    <Metric label="Operative Marge" value={fmt(stock.margin, ' %', 0)} />
+                    <Metric label="MCap (Mrd €)" value={fmtMcap(stock.mcap)} />
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-stone-500 tracking-widest uppercase mb-1">Innovationsthese</div>
+                  <p className="text-sm text-stone-700 leading-relaxed">{stock.thesis}</p>
+                </div>
+                <div>
+                  <div className="text-[10px] text-stone-500 tracking-widest uppercase mb-1">Risiken</div>
+                  <p className="text-sm text-stone-600 leading-relaxed">{stock.risk}</p>
+                </div>
+                {isWatched && (
+                  <div className="pt-3 border-t border-stone-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <div className="text-[10px] text-stone-500 tracking-widest uppercase">Eigene Notiz</div>
+                      {!editingNote && <button onClick={() => setEditingNote(true)} className="text-stone-400 hover:text-sky-600"><Edit3 size={13} /></button>}
+                    </div>
+                    {editingNote ? (
+                      <div className="space-y-2">
+                        <textarea value={draftNote} onChange={e => setDraftNote(e.target.value)} placeholder="z.B. Wunschkaufkurs, Beobachtungsanlass ..." rows={3} className="w-full bg-white border border-stone-300 px-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-sky-500" />
+                        <div className="flex gap-2">
+                          <button onClick={saveNote} className="text-xs bg-sky-600 hover:bg-sky-700 text-white px-3 py-1.5">Speichern</button>
+                          <button onClick={() => { setDraftNote(note || ''); setEditingNote(false); }} className="text-xs border border-stone-300 text-stone-600 px-3 py-1.5">Abbrechen</button>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-sm text-stone-700 italic whitespace-pre-wrap">{note ? note : <span className="text-stone-400 not-italic">Tippe auf den Stift, um eine Notiz hinzuzufügen.</span>}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+            <button onClick={() => setExpanded(!expanded)} className="mt-3 text-[10px] text-stone-500 hover:text-sky-700 tracking-widest uppercase flex items-center gap-1 transition-colors">
               {expanded ? <>Weniger <ChevronUp size={12} /></> : <>Details &amp; Kennzahlen <ChevronDown size={12} /></>}
             </button>
           </div>
@@ -390,17 +502,97 @@
       minEquity:0, minMcap:0, sectors:[], regions:[], countries:[], sort:'yield',
     };
 
+    function GrowthFilterBar({ filters, setFilters, totalCount, filteredCount, onReset }) {
+      const [open, setOpen] = useState(false);
+      const toggleArr = (key, val) => {
+        const arr = filters[key];
+        const next = arr.includes(val) ? arr.filter(x => x !== val) : [...arr, val];
+        setFilters({ ...filters, [key]: next });
+      };
+      const chipBase = "text-xs px-2.5 py-1 border transition-colors";
+      const chipActive = "border-sky-500 bg-sky-50 text-sky-800";
+      const chipInactive = "border-stone-200 text-stone-600 hover:border-stone-400 bg-white";
+      return (
+        <div className="border border-stone-200 bg-white shadow-sm">
+          <div className="p-3 flex items-center gap-3">
+            <div className="flex-1 relative">
+              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-stone-400" />
+              <input type="text" placeholder="Name, Ticker oder WKN ..." value={filters.search} onChange={e => setFilters({ ...filters, search: e.target.value })} className="w-full bg-white border border-stone-300 pl-9 pr-3 py-2 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-sky-500" />
+            </div>
+            <button onClick={() => setOpen(!open)} className={`p-2 border ${open ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-stone-300 text-stone-500 bg-white'}`}>
+              <Filter size={16} />
+            </button>
+          </div>
+          {open && (
+            <div className="border-t border-stone-200 p-4 space-y-1 bg-stone-50/50">
+              <CollapsibleSection title="Wachstum" defaultOpen={true}>
+                <RangeRow label="Mindest-Umsatzwachstum" value={filters.minRevGrowth} min={0} max={60} step={5} suffix=" %" onChange={v => setFilters({ ...filters, minRevGrowth: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title="Bewertung">
+                <RangeRow label="Max. KGV (forward)" value={filters.maxPE} min={10} max={100} step={5} suffix="x" onChange={v => setFilters({ ...filters, maxPE: v })} />
+                <RangeRow label="Max. KBV" value={filters.maxPB} min={1} max={30} step={1} suffix="x" onChange={v => setFilters({ ...filters, maxPB: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title="Unternehmensgröße">
+                <RangeRow label="Min. Marktkapitalisierung" value={filters.minMcap} min={0} max={500} step={10} suffix=" Mrd€" onChange={v => setFilters({ ...filters, minMcap: v })} />
+              </CollapsibleSection>
+              <CollapsibleSection title={`Themen${filters.themes.length ? ` (${filters.themes.length})` : ''}`}>
+                <div className="flex flex-wrap gap-1.5">
+                  {THEMES.map(t => (
+                    <button key={t} onClick={() => toggleArr('themes', t)} className={`${chipBase} ${filters.themes.includes(t) ? chipActive : chipInactive}`}>{t}</button>
+                  ))}
+                </div>
+              </CollapsibleSection>
+              <CollapsibleSection title={`Regionen${filters.regions.length ? ` (${filters.regions.length})` : ''}`}>
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  {Object.keys(REGIONS).map(r => (
+                    <button key={r} onClick={() => toggleArr('regions', r)} className={`${chipBase} ${filters.regions.includes(r) ? chipActive : chipInactive}`}>{r}</button>
+                  ))}
+                </div>
+                <div className="text-[10px] text-stone-500 tracking-wider uppercase mb-1">Einzelne Länder</div>
+                <div className="flex flex-wrap gap-1.5">
+                  {GROWTH_COUNTRIES.map(c => (
+                    <button key={c} onClick={() => toggleArr('countries', c)} className={`${chipBase} ${filters.countries.includes(c) ? chipActive : chipInactive}`}>{COUNTRY_NAMES[c] || c}</button>
+                  ))}
+                </div>
+              </CollapsibleSection>
+              <CollapsibleSection title="Sortierung" defaultOpen={true}>
+                <select value={filters.sort} onChange={e => setFilters({ ...filters, sort: e.target.value })} className="w-full bg-white border border-stone-300 px-3 py-2 text-sm text-stone-900 focus:outline-none focus:border-sky-500">
+                  <option value="revGrowth">Stärkstes Umsatzwachstum</option>
+                  <option value="mcap">Größte Marktkapitalisierung</option>
+                  <option value="valuation">Günstigste Bewertung zuerst</option>
+                  <option value="pe">Niedrigstes KGV</option>
+                  <option value="name">Name (A–Z)</option>
+                </select>
+              </CollapsibleSection>
+              <div className="flex items-center justify-between pt-4 mt-2 border-t border-stone-200">
+                <span className="text-xs text-stone-500">{filteredCount} von {totalCount} Werten</span>
+                <button onClick={onReset} className="text-xs text-stone-500 hover:text-sky-700 tracking-wider uppercase">Zurücksetzen</button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const DEFAULT_GROWTH_FILTERS = {
+      search:'', minRevGrowth:0, maxPE:100, maxPB:30, minMcap:0,
+      themes:[], regions:[], countries:[], sort:'revGrowth',
+    };
+
     function App() {
       const [tab, setTab] = useState('screener');
       const [watchlist, setWatchlist] = useState({});
       const [notes, setNotes] = useState({});
       const [filters, setFilters] = useState(DEFAULT_FILTERS);
+      const [growthWatchlist, setGrowthWatchlist] = useState({});
+      const [growthNotes, setGrowthNotes] = useState({});
+      const [growthFilters, setGrowthFilters] = useState(DEFAULT_GROWTH_FILTERS);
       const [loaded, setLoaded] = useState(false);
 
       useEffect(() => {
-        loadData().then(d => { setWatchlist(d.watchlist || {}); setNotes(d.notes || {}); setLoaded(true); });
+        loadData().then(d => { setWatchlist(d.watchlist || {}); setNotes(d.notes || {}); setGrowthWatchlist(d.growthWatchlist || {}); setGrowthNotes(d.growthNotes || {}); setLoaded(true); });
       }, []);
-      useEffect(() => { if (loaded) saveData({ watchlist, notes }); }, [watchlist, notes, loaded]);
+      useEffect(() => { if (loaded) saveData({ watchlist, notes, growthWatchlist, growthNotes }); }, [watchlist, notes, growthWatchlist, growthNotes, loaded]);
 
       const toggleWatch = (ticker) => {
         setWatchlist(w => {
@@ -411,6 +603,16 @@
       };
       const updateNote = (ticker, note) => {
         setNotes(n => { const next = { ...n }; if (note) next[ticker] = note; else delete next[ticker]; return next; });
+      };
+      const toggleGrowthWatch = (ticker) => {
+        setGrowthWatchlist(w => {
+          const next = { ...w };
+          if (next[ticker]) delete next[ticker]; else next[ticker] = new Date().toISOString().split('T')[0];
+          return next;
+        });
+      };
+      const updateGrowthNote = (ticker, note) => {
+        setGrowthNotes(n => { const next = { ...n }; if (note) next[ticker] = note; else delete next[ticker]; return next; });
       };
 
       const filteredStocks = useMemo(() => {
@@ -444,6 +646,28 @@
 
       const watchedStocks = useMemo(() => STOCKS.filter(s => watchlist[s.ticker]), [watchlist]);
 
+      const growthFilteredStocks = useMemo(() => {
+        let list = GROWTH_STOCKS;
+        const f = growthFilters;
+        if (f.search.trim()) { const q = f.search.toLowerCase(); list = list.filter(s => s.name.toLowerCase().includes(q) || s.ticker.toLowerCase().includes(q) || s.wkn.toLowerCase().includes(q)); }
+        if (f.minRevGrowth > 0) list = list.filter(s => s.revGrowth >= f.minRevGrowth);
+        if (f.maxPE < 100)      list = list.filter(s => s.forwardPE <= f.maxPE);
+        if (f.maxPB < 30)       list = list.filter(s => s.pb <= f.maxPB);
+        if (f.minMcap > 0)      list = list.filter(s => s.mcap >= f.minMcap);
+        if (f.themes.length)    list = list.filter(s => f.themes.includes(s.theme));
+        if (f.regions.length)   list = list.filter(s => f.regions.includes(REGION_OF[s.country]));
+        if (f.countries.length) list = list.filter(s => f.countries.includes(s.country));
+        const sorted = [...list];
+        if      (f.sort === 'revGrowth') sorted.sort((a, b) => b.revGrowth - a.revGrowth);
+        else if (f.sort === 'mcap')      sorted.sort((a, b) => b.mcap - a.mcap);
+        else if (f.sort === 'valuation') sorted.sort((a, b) => GROWTH_VALUATION_ORDER[a.valuation] - GROWTH_VALUATION_ORDER[b.valuation]);
+        else if (f.sort === 'pe')        sorted.sort((a, b) => a.forwardPE - b.forwardPE);
+        else if (f.sort === 'name')      sorted.sort((a, b) => a.name.localeCompare(b.name));
+        return sorted;
+      }, [growthFilters]);
+
+      const growthWatchedStocks = useMemo(() => GROWTH_STOCKS.filter(s => growthWatchlist[s.ticker]), [growthWatchlist]);
+
       return (
         <div className="min-h-screen bg-white text-stone-900" style={{ fontFamily:'"Inter", system-ui, sans-serif', backgroundImage:'radial-gradient(ellipse at top, rgba(180,130,50,0.04), transparent 60%)' }}>
           <div className="max-w-3xl mx-auto px-4 md:px-6 py-6">
@@ -452,10 +676,11 @@
               <p className="text-xs text-stone-500 mt-1 tracking-widest uppercase">Qualitäts-Dividenden · weltweit · kuratiert</p>
             </header>
             <div className="flex border-b border-stone-200 mb-6">
-              {[{ id:'screener', label:'Screener', count:STOCKS.length }, { id:'watchlist', label:'Watchlist', count:Object.keys(watchlist).length }].map(t => {
+              {[{ id:'screener', label:'Dividenden', count:STOCKS.length }, { id:'growth', label:'Wachstum', count:GROWTH_STOCKS.length }, { id:'watchlist', label:'Watchlist', count:Object.keys(watchlist).length + Object.keys(growthWatchlist).length }].map(t => {
                 const active = tab === t.id;
+                const accent = t.id === 'growth' ? 'border-sky-600 text-sky-800' : 'border-amber-600 text-amber-800';
                 return (
-                  <button key={t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-5 py-3 text-sm transition-colors border-b-2 -mb-px ${active ? 'border-amber-600 text-amber-800' : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
+                  <button key={t.id} onClick={() => setTab(t.id)} className={`flex items-center gap-2 px-5 py-3 text-sm transition-colors border-b-2 -mb-px ${active ? accent : 'border-transparent text-stone-500 hover:text-stone-700'}`}>
                     {t.label}<span className="text-[10px] font-mono opacity-70">({t.count})</span>
                   </button>
                 );
@@ -477,18 +702,50 @@
                   </div>
                 )}
               </div>
+            ) : tab === 'growth' ? (
+              <div className="space-y-4">
+                <div className="border border-sky-200 bg-sky-50/50 px-4 py-3 text-xs text-sky-900 leading-relaxed">
+                  <span className="font-serif italic">Wachstumswerte:</span> international ausgewählte Unternehmen mit überdurchschnittlichem Umsatzwachstum und innovativen, disruptiven Geschäftsmodellen — Schwerpunkte u. a. KI/Halbleiter, Cloud/Software, Biotech, Cleantech, Fintech, E-Commerce, Elektromobilität und Cybersicherheit. Höheres Risiko- und Bewertungsprofil als klassische Dividendenwerte.
+                </div>
+                <GrowthFilterBar filters={growthFilters} setFilters={setGrowthFilters} totalCount={GROWTH_STOCKS.length} filteredCount={growthFilteredStocks.length} onReset={() => setGrowthFilters(DEFAULT_GROWTH_FILTERS)} />
+                <p className="text-xs text-stone-500 px-1">{growthFilteredStocks.length} Treffer</p>
+                {growthFilteredStocks.length === 0 ? (
+                  <div className="text-center py-12 text-stone-400"><p className="font-serif italic">Keine Treffer mit diesen Filtern.</p></div>
+                ) : (
+                  <div className="space-y-3">
+                    {growthFilteredStocks.map(s => (
+                      <GrowthStockCard key={s.ticker} stock={s} isWatched={!!growthWatchlist[s.ticker]} note={growthNotes[s.ticker]} onToggleWatch={() => toggleGrowthWatch(s.ticker)} onNoteChange={note => updateGrowthNote(s.ticker, note)} />
+                    ))}
+                  </div>
+                )}
+              </div>
             ) : (
-              <div className="space-y-3">
-                {watchedStocks.length === 0 ? (
+              <div className="space-y-6">
+                {watchedStocks.length === 0 && growthWatchedStocks.length === 0 ? (
                   <div className="text-center py-16 text-stone-400">
                     <Star size={28} className="mx-auto mb-3 opacity-40" />
                     <p className="font-serif italic">Noch keine Werte beobachtet.</p>
                     <p className="text-xs mt-2 tracking-wider uppercase">Tippe den Stern auf einer Karte im Screener</p>
                   </div>
                 ) : (
-                  watchedStocks.map(s => (
-                    <StockCard key={s.ticker} stock={s} isWatched={true} note={notes[s.ticker]} onToggleWatch={() => toggleWatch(s.ticker)} onNoteChange={note => updateNote(s.ticker, note)} />
-                  ))
+                  <>
+                    {watchedStocks.length > 0 && (
+                      <div className="space-y-3">
+                        <h2 className="text-[10px] text-stone-500 tracking-widest uppercase border-b border-stone-200 pb-2">Dividendenwerte</h2>
+                        {watchedStocks.map(s => (
+                          <StockCard key={s.ticker} stock={s} isWatched={true} note={notes[s.ticker]} onToggleWatch={() => toggleWatch(s.ticker)} onNoteChange={note => updateNote(s.ticker, note)} />
+                        ))}
+                      </div>
+                    )}
+                    {growthWatchedStocks.length > 0 && (
+                      <div className="space-y-3">
+                        <h2 className="text-[10px] text-sky-700 tracking-widest uppercase border-b border-stone-200 pb-2">Wachstumswerte</h2>
+                        {growthWatchedStocks.map(s => (
+                          <GrowthStockCard key={s.ticker} stock={s} isWatched={true} note={growthNotes[s.ticker]} onToggleWatch={() => toggleGrowthWatch(s.ticker)} onNoteChange={note => updateGrowthNote(s.ticker, note)} />
+                        ))}
+                      </div>
+                    )}
+                  </>
                 )}
               </div>
             )}
